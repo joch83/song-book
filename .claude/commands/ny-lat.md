@@ -30,6 +30,7 @@ Källan ger bara ackord utskrivna ovanför varje textrad, inte en färdig progre
 3. Vers och refräng har ofta **olika** mönster — härled dem separat, en rad per sektion.
 4. **Om samma mönster gäller för hela låten** (vers, refräng, solo etc. delar exakt samma ackordföljd) — skriv bara ut det **en gång**, under en enda etikett. Lägg inte till separata identiska rader per sektion i onödan.
 5. Om en sektion har ett avvikande stick (t.ex. sista raden i sista refrängen) räcker det med huvudmönstret — avvikelser hanteras i lyrics-delen, inte i chord progression.
+6. **Halv takt:** om ett ackord bara hålls i halva takten (t.ex. en upptaktston innan nästa fulla takt), markera det med `*` direkt efter ackordet, t.ex. `C*`. Renderas som en smalare ruta (halv bredd) i progressionsraden. Fråga användaren om de är osäkra på om det rör sig om en halv eller hel takt — gissa inte.
 
 ## Steg 3b — Härled strummingmönstret
 
@@ -62,6 +63,7 @@ Skapa filen `songs/<Låttitel>.txt` med detta format:
 ```
 <Låttitel>
 BPM: <bpm>
+Capo: <fret>                     ← utelämna raden om ingen capo används
 Strumming: <mönster>
 [Strumming <Label>: <mönster>]   ← lägg till fler rader om flera mönster
 

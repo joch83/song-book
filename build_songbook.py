@@ -102,6 +102,7 @@ CHORD_IMAGES = {
     "Asus2":   "Asus2.png",
     "Asus4":   "Asus4.png",
     "B7":      "B7.png",
+    "Bm":      "B Minor.png",
     "Cadd9":   "C Add9.png",
     "C":       "C Major.png",
     "Dm":      "D  Minor.png",
@@ -113,6 +114,8 @@ CHORD_IMAGES = {
     "E":       "E Major.png",
     "Em":      "E Minor.png",
     "E7":      "E7.png",
+    "Esus2":   "Esus2.png",
+    "Esus4":   "Esus4.png",
     "F":       "F Major.png",
     "Fmaj7":   "F Major7.png",
     "Fmaj7/C": "F Major7C.png",
@@ -347,6 +350,7 @@ def parse_song(file_path: Path) -> dict:
     file_strumming = None
     strumming_patterns = []
     spotify_url = None
+    file_capo = None
 
     for line in lines:
         low = line.strip().lower()
@@ -354,6 +358,11 @@ def parse_song(file_path: Path) -> dict:
             val = line.strip()[4:].strip()
             if val.isdigit():
                 file_bpm = int(val)
+            continue
+        if low.startswith("capo:"):
+            val = line.strip()[5:].strip()
+            if val.isdigit():
+                file_capo = int(val)
             continue
         if low.startswith("strumming"):
             rest = line.strip()[9:].strip()
@@ -403,6 +412,7 @@ def parse_song(file_path: Path) -> dict:
         "chord_progression": prog_lines,
         "lyrics": lyrics_lines,
         "file_bpm": file_bpm,
+        "file_capo": file_capo,
         "file_strumming": file_strumming,
         "strumming": file_strumming or DEFAULT_STRUMMING.get(title, "Down Down Up Down Up Down"),
         "strumming_patterns": strumming_patterns or [{"label": None, "pattern": file_strumming or DEFAULT_STRUMMING.get(title, "Down Down Up Down Up Down")}],
@@ -422,9 +432,11 @@ def render_chord_progression(prog_lines: list[str]) -> str:
             continue
         if '|' in stripped:
             for part in stripped.split('|'):
-                chords = part.split()
-                if chords:
-                    current_bars.append(chords)
+                raw_chords = part.split()
+                if raw_chords:
+                    is_half = any(c.endswith('*') for c in raw_chords)
+                    chords = [c.rstrip('*') for c in raw_chords]
+                    current_bars.append((chords, is_half))
         else:
             if current_bars:
                 sections.append((current_label, current_bars))
@@ -437,24 +449,25 @@ def render_chord_progression(prog_lines: list[str]) -> str:
     if not sections:
         return "<span>(Ingen chord progression)</span>"
 
-    def make_chip(chords):
+    def make_chip(chords, is_half):
+        half_style = 'width:50%;justify-self:start;' if is_half else ''
         if len(chords) == 1:
             color = get_chord_color(chords[0])
             inner = f'<span style="color:{color};">{html.escape(chords[0])}</span>'
-            style = f'border-color:{color};background:color-mix(in srgb,{color} 15%,transparent);'
+            style = f'border-color:{color};background:color-mix(in srgb,{color} 15%,transparent);{half_style}'
             data = f' data-chord="{html.escape(chords[0])}"' if get_chord_image_path(chords[0]) else ''
         else:
             inner = ' '.join(
                 f'<span style="color:{get_chord_color(c)};">{html.escape(c)}</span>'
                 for c in chords
             )
-            style = 'border-color:rgba(255,255,255,0.25);background:rgba(255,255,255,0.07);white-space:nowrap;font-size:0.88rem;'
+            style = f'border-color:rgba(255,255,255,0.25);background:rgba(255,255,255,0.07);white-space:nowrap;font-size:0.88rem;{half_style}'
             data = ''
         return f'<span class="prog-chord"{data} style="{style}">{inner}</span>'
 
     parts = []
     for label, bars in sections:
-        chips = "".join(make_chip(b) for b in bars)
+        chips = "".join(make_chip(chords, is_half) for chords, is_half in bars)
         label_html = f'<div class="prog-label">{html.escape(label)}</div>' if label else ''
         parts.append(f'<div class="prog-section">{label_html}<div class="prog-grid">{chips}</div></div>')
 
@@ -477,6 +490,9 @@ def render_song(song: dict) -> str:
         strum_parts.append(label_html + render_strumming_visual(sp["pattern"]))
     strum_visual = "".join(strum_parts)
     bpm = song.get("file_bpm") or theme.get("bpm", 100)
+    capo_html = ""
+    if song.get("file_capo"):
+        capo_html = f'<div class="capo-badge"><span class="capo-icon">🎸</span>Capo fret {song["file_capo"]}</div>'
 
     spotify_html = ""
     if song.get("spotify_url"):
@@ -545,6 +561,7 @@ def render_song(song: dict) -> str:
             </div>
             <div class="info-card info-card-small">
               <button class="tempo-display" data-bpm="{bpm}" type="button">{bpm} <span class="tempo-unit">BPM</span></button>
+              {capo_html}
             </div>
             {spotify_html}
             {pdf_buttons_html}
@@ -654,6 +671,8 @@ def build_html(songs: list[dict]) -> str:
     .tempo-display:hover {{ background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }}
     .tempo-display.active {{ background: rgba(255,255,255,.06); border-color: var(--accent); }}
     .tempo-unit {{ font-size: 0.85rem; font-weight: 500; opacity: 0.7; }}
+    .capo-badge {{ display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; font-size: 0.9rem; font-weight: 600; color: #e6f1ff; }}
+    .capo-badge .capo-icon {{ font-size: 1rem; }}
     .pdf-btn-group {{ display: flex; flex-direction: column; gap: 8px; }}
     .pdf-open-btn {{ width: 100%; padding: 8px 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; color: #e6f1ff; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s; }}
     .pdf-open-btn:hover {{ background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }}
@@ -686,12 +705,18 @@ def build_html(songs: list[dict]) -> str:
     .chord-bank-item span {{ font-size: 0.9rem; font-weight: 700; }}
     #chord-bank-btn {{ font-size: .85rem; padding: 8px 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 999px; color: #f4f4f8; cursor: pointer; transition: background .2s; }}
     #chord-bank-btn:hover {{ background: rgba(255,255,255,.12); }}
+    .auto-scroll-group {{ display: flex; align-items: center; gap: 6px; }}
+    .scroll-speed-control {{ display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 6px 12px; }}
+    .scroll-speed-icon {{ font-size: 0.9rem; line-height: 1; }}
+    #scroll-speed-slider {{ width: 90px; accent-color: #8BD3FF; cursor: pointer; }}
     @media (max-width: 768px) {{
       html, body {{ overflow-y: auto; height: auto; }}
       header {{ padding: 12px 16px; }}
       .topbar h1 {{ font-size: 0.9rem; }}
       .song-picker-btn {{ font-size: 0.85rem; padding: 8px 12px; }}
       #auto-scroll-toggle {{ font-size: 0.8rem; padding: 8px 10px; }}
+      .scroll-speed-control {{ padding: 6px 10px; }}
+      #scroll-speed-slider {{ width: 60px; }}
       .song-picker-menu {{
         position: fixed;
         top: 74px;
@@ -756,7 +781,14 @@ def build_html(songs: list[dict]) -> str:
         </div>
       </div>
       <button id="chord-bank-btn" type="button">🎸 Ackordbank</button>
-      <button id="auto-scroll-toggle" class="song-button song-toggle-button" type="button">Auto-scroll av</button>
+      <div class="auto-scroll-group">
+        <button id="auto-scroll-toggle" class="song-button song-toggle-button" type="button">Auto-scroll av</button>
+        <div class="scroll-speed-control" title="Scroll-hastighet">
+          <span class="scroll-speed-icon">🐢</span>
+          <input type="range" id="scroll-speed-slider" min="1" max="20" step="1" value="8">
+          <span class="scroll-speed-icon">🐇</span>
+        </div>
+      </div>
     </div>
   </header>
   <main>
@@ -786,9 +818,21 @@ def build_html(songs: list[dict]) -> str:
     let currentIndex = 0;
     let autoScrollEnabled = false;
     let autoScrollAnimationFrame = null;
-    const autoScrollSpeed = 0.03;
+    const scrollSpeedSlider = document.getElementById('scroll-speed-slider');
+    const storedSpeedLevel = parseInt(localStorage.getItem('songbook-scroll-speed'), 10);
+    let scrollSpeedLevel = Number.isFinite(storedSpeedLevel) ? storedSpeedLevel : 8;
+    if (scrollSpeedSlider) scrollSpeedSlider.value = scrollSpeedLevel;
+    let autoScrollSpeed = scrollSpeedLevel * 0.004;
     let autoScrollAccum = 0;
     const autoScrollToggle = document.getElementById('auto-scroll-toggle');
+
+    if (scrollSpeedSlider) {{
+      scrollSpeedSlider.addEventListener('input', () => {{
+        scrollSpeedLevel = parseInt(scrollSpeedSlider.value, 10);
+        autoScrollSpeed = scrollSpeedLevel * 0.004;
+        localStorage.setItem('songbook-scroll-speed', scrollSpeedLevel);
+      }});
+    }}
 
     function getLyricsBox() {{
       return songSections[currentIndex]?.querySelector('.lyrics-box') || null;

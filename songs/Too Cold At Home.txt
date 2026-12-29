@@ -5,9 +5,14 @@ Strumming: D - D U D U D U
 Spotify:https://open.spotify.com/track/6EDyFzr3g9EVF7KInqeROm?si=29a27c36ad274aa4
 
 Chord progression:
+Verse:
+| D | G | D | A7 |
 | D | G | D | A7 |
 | D |
-
+Chorus:
+| G | D | G | A7 |
+| D | G | D | A7 |
+| D |
 
 Lyrics:
 [Verse]

@@ -1,6 +1,8 @@
 My Heart Skips A Beat
 BPM: 90
-Strumming: R - D - D - D -
+Strumming: R - D U D U D -
+
+Spotify:https://open.spotify.com/track/6NIzvBfCO07gjhMONQikt1?si=f7d0baf320554af3
 
 Chord progression:
 
@@ -9,7 +11,7 @@ Chorus
 | A  | D  | E  | A  |
 
 Verse
-| A  | E  | A  | A  | D  | E  | A  |
+| A  | E  | E  | A  | A  | D  | E  | A  |
 
 Lyrics:
 [Intro]
@@ -28,7 +30,7 @@ Makes my heart skip a beat
 [Verse 1]
         A                           E
 Well, I did a double take the day I met you
-                                          A
+          E                                A
 My heart turned a flip as I stood next to you
       A                                 D
 And I knew right there I never could forget you
