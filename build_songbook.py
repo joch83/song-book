@@ -1,5 +1,4 @@
 import html
-import base64
 import re
 from pathlib import Path
 from urllib.parse import quote
@@ -135,19 +134,6 @@ DEFAULT_STRUMMING = {
 }
 
 
-def load_image_as_base64(filename: str) -> str:
-    """Load an image file and convert to base64 data URI."""
-    try:
-        image_path = SONGS_DIR / filename
-        if image_path.exists():
-            with open(image_path, "rb") as f:
-                b64 = base64.b64encode(f.read()).decode("utf-8")
-                return b64
-    except Exception:
-        pass
-    return ""
-
-
 THEMES = {
     "Folsom Prison Blues": {
         "slug": "folsom",
@@ -156,7 +142,7 @@ THEMES = {
         "bg2": "#1d2b45",
         "label": "Prison Blues",
         "note": "Känn tågets rytm när du spelar.",
-        "bgImage": load_image_as_base64("Folsom Prison Blues.png"),
+        "bgImage": "Folsom Prison Blues.png",
         "bpm": 120
     },
     "Hey Joe": {
@@ -166,7 +152,7 @@ THEMES = {
         "bg2": "#1a2645",
         "label": "Western Rock",
         "note": "Spela tight och drivande.",
-        "bgImage": load_image_as_base64("Hey Joe.png"),
+        "bgImage": "Hey Joe.png",
         "bpm": 96
     },
     "Jambalaya (On the Bayou)": {
@@ -176,7 +162,7 @@ THEMES = {
         "bg2": "#2f3a2d",
         "label": "Bayou Groove",
         "note": "Låt rytmen svänga med dig.",
-        "bgImage": load_image_as_base64("Jambalaya (On the Bayou).png"),
+        "bgImage": "Jambalaya (On the Bayou).png",
         "bpm": 140
     },
     "You are my Sunshine": {
@@ -186,7 +172,7 @@ THEMES = {
         "bg2": "#3a2f1a",
         "label": "Classic Ballad",
         "note": "En klassisk väckarklocka för själen.",
-        "bgImage": load_image_as_base64("You are my Sunshine.png"),
+        "bgImage": "You are my Sunshine.png",
         "bpm": 80
     },
     "Patience": {
@@ -196,7 +182,7 @@ THEMES = {
         "bg2": "#2e1c14",
         "label": "Rock Ballad",
         "note": "Ta det lugnt, känn varje ackord.",
-        "bgImage": load_image_as_base64("Patience.png"),
+        "bgImage": "Patience.png",
         "bpm": 72
     },
     "default": {
@@ -477,7 +463,7 @@ def render_chord_progression(prog_lines: list[str]) -> str:
 def render_song(song: dict) -> str:
     theme = dict(THEMES.get(song["title"], THEMES["default"]))
     if (not theme['bgImage'] or theme['bgImage'] == 'none') and (SONGS_DIR / f"{song['title']}.png").exists():
-        theme['bgImage'] = load_image_as_base64(f"{song['title']}.png")
+        theme['bgImage'] = f"{song['title']}.png"
     chords_html = render_chord_progression(song["chord_progression"])
     lyrics_html = render_lyrics_with_chords(song["lyrics"])
     strum_parts = []
@@ -492,7 +478,10 @@ def render_song(song: dict) -> str:
     bpm = song.get("file_bpm") or theme.get("bpm", 100)
     capo_html = ""
     if song.get("file_capo"):
-        capo_html = f'<div class="capo-badge"><span class="capo-icon">🎸</span>Capo fret {song["file_capo"]}</div>'
+        capo_html = f'''
+            <div class="info-card info-card-small capo-card">
+              <div class="capo-badge"><span class="capo-icon">🎸</span>Capo fret {song["file_capo"]}</div>
+            </div>'''
 
     spotify_html = ""
     if song.get("spotify_url"):
@@ -532,7 +521,7 @@ def render_song(song: dict) -> str:
               {pdf_inner_buttons}</div>
             </div>'''
     if theme['bgImage'] and theme['bgImage'] != 'none':
-        bg_image_css = f"background-image: url('data:image/png;base64,{theme['bgImage']}');"
+        bg_image_css = f"background-image: url('songs/{quote(theme['bgImage'])}');"
     else:
         bg_image_css = f"background-image: linear-gradient(135deg, {theme['bg1']} 0%, {theme['bg2']} 100%);"
     return f"""
@@ -548,6 +537,7 @@ def render_song(song: dict) -> str:
               <h2>Chord progression</h2>
               <div class="progression">{chords_html}</div>
             </div>
+            {capo_html}
           </aside>
           <article class="song-main">
             <div class="lyrics-box">
@@ -561,7 +551,6 @@ def render_song(song: dict) -> str:
             </div>
             <div class="info-card info-card-small">
               <button class="tempo-display" data-bpm="{bpm}" type="button">{bpm} <span class="tempo-unit">BPM</span></button>
-              {capo_html}
             </div>
             {spotify_html}
             {pdf_buttons_html}
@@ -671,8 +660,8 @@ def build_html(songs: list[dict]) -> str:
     .tempo-display:hover {{ background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }}
     .tempo-display.active {{ background: rgba(255,255,255,.06); border-color: var(--accent); }}
     .tempo-unit {{ font-size: 0.85rem; font-weight: 500; opacity: 0.7; }}
-    .capo-badge {{ display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; font-size: 0.9rem; font-weight: 600; color: #e6f1ff; }}
-    .capo-badge .capo-icon {{ font-size: 1rem; }}
+    .capo-badge {{ display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.95rem; font-weight: 600; color: #e6f1ff; }}
+    .capo-badge .capo-icon {{ font-size: 1.1rem; }}
     .pdf-btn-group {{ display: flex; flex-direction: column; gap: 8px; }}
     .pdf-open-btn {{ width: 100%; padding: 8px 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 10px; color: #e6f1ff; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s; }}
     .pdf-open-btn:hover {{ background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); }}
